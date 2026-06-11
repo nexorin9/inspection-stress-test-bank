@@ -1,0 +1,61 @@
+# ============================================================
+#  inspection-stress-test-bank 默认配置
+#  ────────────────────────────────────────────────
+#  本文件由 `inspection_bank.utils.config` 在 resolve_config() 中作为
+#  「用户自定义配置」的参考示例与回退值；运行时不强制要求存在。
+#  若要覆盖字段，请复制本文件到 config/user.yaml 并修改，
+#  然后通过 `--config config/user.yaml` 传给 CLI。
+# ============================================================
+
+database:
+  path: data/inspection_bank.db
+  schema_version: 1
+
+llm:
+  mode: mock                 # mock | api
+  provider: openai           # openai | deepseek | qwen | moonshot ...
+  model: gpt-4o-mini
+  temperature: 0.2
+  max_tokens: 2048
+  base_url: https://api.openai.com/v1
+  api_key: ""                # 建议放到环境变量 LLM_API_KEY
+  timeout_sec: 30
+
+distill:
+  top_n: 10
+  confidence_threshold: 0.6
+  dry_run: false
+  since: ""                  # YYYY-MM-DD；空字符串=处理全部
+  batch_size: 32
+
+collector:
+  data_dir: data/raw
+  only_local: true           # true=仅本地 JSON；false=尝试抓公开网页
+  rate_limit_sec: 1.5
+  max_retries: 3
+  url_file: ""               # URL 列表文件，每行一个
+
+paths:
+  clause_catalog: src/inspection_bank/models/clause_catalog.py
+  assignment_yaml: config/assignment.yaml
+  templates_dir: templates
+  output_dir: output
+  report_dir: output/reports
+  log_dir: logs
+  demo_data_dir: data/raw
+
+dashboard:
+  top_n: 10
+  overdue_days_threshold: 14
+  heatmap_max_score: 100
+
+drill:
+  default_count: 10
+  default_by_clause: true
+  history_limit: 50
+
+logging:
+  level: INFO                # DEBUG / INFO / WARNING / ERROR
+  file: logs/inspection_bank.log
+  max_bytes: 1048576         # 1 MB
+  backup_count: 3

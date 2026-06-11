@@ -1,0 +1,31 @@
+# 医保飞检院内压力测试题库 - 核心依赖
+# Python 3.9+ required
+
+# CLI 与终端美化
+click>=8.0
+rich>=13.0
+
+# 网络与解析（公开通报抓取）
+requests>=2.28
+beautifulsoup4>=4.11
+lxml>=4.9
+
+# 模板与配置
+jinja2>=3.1
+pyyaml>=6.0
+
+# 测试
+pytest>=7.0
+pytest-cov>=4.0
+
+# 工具
+python-dateutil>=2.8
+
+# 报表导出（可选依赖）
+# 缺失时 `inspection_bank report html --format pdf` / `--format xlsx`
+# 会给出明确提示，并支持降级为 HTML 导出。
+# 安装方式（按需二选一或全装）：
+#   pip install reportlab>=4.0    # PDF 导出
+#   pip install openpyxl>=3.0     # Excel 导出
+# reportlab>=4.0
+# openpyxl>=3.0

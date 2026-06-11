@@ -1,0 +1,206 @@
+{# 进度看板 — 按部门 / 风险等级 / 条款 三维度进度 #}
+{% extends "base.html" %}
+{% block title %}自查进度看板 · {{ html_title | default('医保飞检院内压力测试') }}{% endblock %}
+{% block nav_progress %}is-active{% endblock %}
+{% block page_title %}自查进度看板{% endblock %}
+{% block page_subtitle %}按部门 / 风险等级 / 条款 三维度追踪，逾期自动高亮{% endblock %}
+
+{% block content %}
+{# 顶部汇总卡 #}
+<section class="kpi-row kpi-row-compact" aria-label="进度汇总">
+  <div class="kpi-card kpi-card-blue">
+    <div class="kpi-label">总条目数</div>
+    <div class="kpi-value">{{ summary.total | default(0) }}</div>
+  </div>
+  <div class="kpi-card kpi-card-green">
+    <div class="kpi-label">已完成</div>
+    <div class="kpi-value">{{ summary.completed | default(0) }}</div>
+    <div class="kpi-hint">含 self_checked / remediated</div>
+  </div>
+  <div class="kpi-card kpi-card-orange">
+    <div class="kpi-label">进行中</div>
+    <div class="kpi-value">{{ summary.in_progress | default(0) }}</div>
+  </div>
+  <div class="kpi-card kpi-card-red">
+    <div class="kpi-label">高风险</div>
+    <div class="kpi-value">{{ summary.high_risk | default(0) }}</div>
+    <div class="kpi-hint">建议优先整改</div>
+  </div>
+  <div class="kpi-card kpi-card-amber">
+    <div class="kpi-label">逾期</div>
+    <div class="kpi-value">{{ summary.overdue | default(0) }}</div>
+    <div class="kpi-hint">{{ overdue_days | default(7) }} 天未更新</div>
+  </div>
+</section>
+
+{# 维度切换 tab（CSS-only 锚点，JS 可增强） #}
+<nav class="tabbar" aria-label="维度切换">
+  <a class="tab-link is-active" href="#dim-dept">按部门</a>
+  <a class="tab-link" href="#dim-risk">按风险等级</a>
+  <a class="tab-link" href="#dim-clause">按条款</a>
+  <a class="tab-link" href="#dim-overdue">逾期条目</a>
+</nav>
+
+{# 按部门 #}
+<section class="panel panel-default" id="dim-dept" aria-label="按部门">
+  <header class="panel-header">
+    <h2 class="panel-title">按部门进度</h2>
+    <span class="panel-meta">共 {{ dept_progresses | default([]) | length }} 个部门</span>
+  </header>
+  <div class="panel-body panel-body-tight">
+    {% if dept_progresses and dept_progresses | length > 0 %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th class="col-name">部门</th>
+          <th class="col-num">总数</th>
+          <th class="col-num">未开始</th>
+          <th class="col-num">进行中</th>
+          <th class="col-num">已自查</th>
+          <th class="col-num">已整改</th>
+          <th class="col-num">高风险</th>
+          <th class="col-num">完成率</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in dept_progresses %}
+        <tr>
+          <td class="col-name">{{ d.dept | default('—') }}</td>
+          <td class="col-num">{{ d.total | default(0) }}</td>
+          <td class="col-num">{{ d.not_started | default(0) }}</td>
+          <td class="col-num">{{ d.in_progress | default(0) }}</td>
+          <td class="col-num">{{ d.self_checked | default(0) }}</td>
+          <td class="col-num">{{ d.remediated | default(0) }}</td>
+          <td class="col-num">
+            {% if d.high_risk_count and d.high_risk_count > 0 %}
+              <span class="risk-pill risk-pill-high">{{ d.high_risk_count }}</span>
+            {% else %}
+              <span class="muted">0</span>
+            {% endif %}
+          </td>
+          <td class="col-num">
+            <div class="progress-cell">
+              <div class="progress-track">
+                <div class="progress-bar progress-bar-{{ d.completion_rate_class | default('medium') }}" style="width: {{ '%.1f' | format((d.completion_rate | default(0)) * 100) }}%"></div>
+              </div>
+              <span class="progress-label">{{ '%.1f' | format((d.completion_rate | default(0)) * 100) }}%</span>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">尚无部门进度数据，请先展开 checklist。</div>
+    {% endif %}
+  </div>
+</section>
+
+{# 按风险等级 #}
+<section class="panel panel-default" id="dim-risk" aria-label="按风险等级">
+  <header class="panel-header">
+    <h2 class="panel-title">按风险等级</h2>
+    <span class="panel-meta">全院条目按风险等级聚合</span>
+  </header>
+  <div class="panel-body panel-body-tight">
+    {% if risk_distribution %}
+    <div class="risk-dist-grid">
+      {% for cell in risk_distribution %}
+      <div class="risk-dist-cell risk-dist-{{ cell.level | default('low') }}">
+        <div class="risk-dist-label">{{ cell.label | default(cell.level | default('—')) }}</div>
+        <div class="risk-dist-num">{{ cell.count | default(0) }}</div>
+        <div class="risk-dist-ratio">{{ '%.1f' | format((cell.ratio | default(0)) * 100) }}%</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">尚无风险分布数据。</div>
+    {% endif %}
+  </div>
+</section>
+
+{# 按条款 #}
+<section class="panel panel-default" id="dim-clause" aria-label="按条款">
+  <header class="panel-header">
+    <h2 class="panel-title">按条款进度</h2>
+    <span class="panel-meta">显示 {{ clause_progresses | default([]) | length }} 个条款</span>
+  </header>
+  <div class="panel-body panel-body-tight">
+    {% if clause_progresses and clause_progresses | length > 0 %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th class="col-code">条款编码</th>
+          <th class="col-name">条款名称</th>
+          <th class="col-num">条目数</th>
+          <th class="col-num">已完成</th>
+          <th class="col-num">完成率</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cp in clause_progresses %}
+        <tr>
+          <td class="col-code"><code>{{ cp.clause_code | default('—') }}</code></td>
+          <td class="col-name">{{ cp.clause_name | default('—') }}</td>
+          <td class="col-num">{{ cp.total | default(0) }}</td>
+          <td class="col-num">{{ cp.completed | default(0) }}</td>
+          <td class="col-num">
+            <div class="progress-cell">
+              <div class="progress-track">
+                <div class="progress-bar progress-bar-{{ cp.completion_rate_class | default('medium') }}" style="width: {{ '%.1f' | format((cp.completion_rate | default(0)) * 100) }}%"></div>
+              </div>
+              <span class="progress-label">{{ '%.1f' | format((cp.completion_rate | default(0)) * 100) }}%</span>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">尚无条款维度数据。</div>
+    {% endif %}
+  </div>
+</section>
+
+{# 逾期条目 #}
+<section class="panel panel-warning" id="dim-overdue" aria-label="逾期条目">
+  <header class="panel-header">
+    <h2 class="panel-title">逾期条目（{{ overdue_items | default([]) | length }}）</h2>
+    <span class="panel-meta">超过 {{ overdue_days | default(7) }} 天未更新</span>
+  </header>
+  <div class="panel-body panel-body-tight">
+    {% if overdue_items and overdue_items | length > 0 %}
+    <table class="data-table data-table-alert">
+      <thead>
+        <tr>
+          <th class="col-num">条目 ID</th>
+          <th class="col-name">部门</th>
+          <th class="col-name">责任人</th>
+          <th class="col-name">状态</th>
+          <th class="col-time">最近更新</th>
+          <th class="col-num">逾期天数</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in overdue_items %}
+        <tr>
+          <td class="col-num">{{ item.id | default('—') }}</td>
+          <td class="col-name">{{ item.dept | default('—') }}</td>
+          <td class="col-name">{{ item.owner | default('—') }}</td>
+          <td class="col-name">
+            <span class="status-pill status-pill-{{ item.status_class | default('default') }}">{{ item.status_label | default('—') }}</span>
+          </td>
+          <td class="col-time">{{ item.last_updated | default('—') }}</td>
+          <td class="col-num">
+            <span class="overdue-badge">{{ item.overdue_days | default(0) }} 天</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state empty-state-good">无逾期条目，继续保持。</div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,225 @@
+{# 条款详情 — 条款元数据 + 关联题目列表 + 证据点 + 关联通报 + 进度汇总 #}
+{% extends "base.html" %}
+{% block title %}{{ clause.name | default('条款详情') }} · 条款详情{% endblock %}
+{% block nav_clauses %}is-active{% endblock %}
+{% block page_title %}{{ clause.name | default('条款详情') }}{% endblock %}
+{% block page_subtitle %}
+条款编码 {{ clause.code | default('—') }} · 类别 {{ clause.category | default('—') }} · 层级 {{ clause.level_label | default(clause.level | default('—')) }}
+{% endblock %}
+
+{% block breadcrumb %}
+{% set bc = [
+  {'label': '条款详情', 'href': nav_links.clauses | default('clause_detail.html')},
+  {'label': clause.name | default(clause.code | default('—'))}
+] %}
+{% if breadcrumb_override is defined %}{% set bc = breadcrumb_override %}{% endif %}
+<nav class="breadcrumb" aria-label="面包屑">
+  <ol class="breadcrumb-list">
+    {% for item in bc %}
+    <li class="breadcrumb-item">
+      {% if not loop.last and item.href is defined and item.href %}
+        <a href="{{ item.href }}">{{ item.label }}</a>
+        <span class="breadcrumb-sep">/</span>
+      {% else %}
+        <span class="breadcrumb-current">{{ item.label }}</span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+{# 条款基本信息 #}
+<section class="panel panel-info" aria-label="条款基本信息">
+  <header class="panel-header">
+    <h2 class="panel-title">条款基本信息</h2>
+    {% if clause.severity is defined and clause.severity %}
+    <span class="severity-badge severity-{{ clause.severity }}">{{ clause.severity_label | default(clause.severity) }}</span>
+    {% endif %}
+  </header>
+  <div class="panel-body">
+    <dl class="info-grid">
+      <div class="info-item">
+        <dt class="info-label">条款编码</dt>
+        <dd class="info-value"><code>{{ clause.code | default('—') }}</code></dd>
+      </div>
+      <div class="info-item">
+        <dt class="info-label">类别</dt>
+        <dd class="info-value">{{ clause.category | default('—') }}</dd>
+      </div>
+      <div class="info-item">
+        <dt class="info-label">层级</dt>
+        <dd class="info-value">{{ clause.level_label | default(clause.level | default('—')) }}</dd>
+      </div>
+      <div class="info-item">
+        <dt class="info-label">被通报频次</dt>
+        <dd class="info-value">{{ clause.count | default(0) }} 次（占比 {{ '%.1f' | format((clause.ratio | default(0)) * 100) }}%）</dd>
+      </div>
+      {% if clause.description %}
+      <div class="info-item info-item-wide">
+        <dt class="info-label">条款描述</dt>
+        <dd class="info-value">{{ clause.description }}</dd>
+      </div>
+      {% endif %}
+      {% if clause.source_url %}
+      <div class="info-item info-item-wide">
+        <dt class="info-label">来源链接</dt>
+        <dd class="info-value"><a href="{{ clause.source_url }}" target="_blank" rel="noopener">{{ clause.source_url }}</a></dd>
+      </div>
+      {% endif %}
+    </dl>
+  </div>
+</section>
+
+<div class="grid-2col">
+  {# 题目列表 #}
+  <section class="panel panel-default" aria-label="关联题目">
+    <header class="panel-header">
+      <h2 class="panel-title">关联题目（{{ questions | default([]) | length }}）</h2>
+      <span class="panel-meta">点击展开题干与判定</span>
+    </header>
+    <div class="panel-body panel-body-tight">
+      {% if questions and questions | length > 0 %}
+      <ol class="question-list">
+        {% for q in questions %}
+        <li class="question-item collapsible" data-collapsible>
+          <header class="question-header">
+            <span class="question-stem">{{ q.stem | default('—') }}</span>
+            <span class="question-priority priority-{{ q.priority | default('medium') }}">{{ q.priority_label | default(q.priority | default('中')) }}</span>
+            <button class="collapse-toggle" type="button" aria-label="展开详情">+</button>
+          </header>
+          <div class="question-body" hidden>
+            <dl class="info-grid">
+              <div class="info-item info-item-wide">
+                <dt class="info-label">判定标准</dt>
+                <dd class="info-value">{{ q.judge_criteria | default('—') }}</dd>
+              </div>
+              {% if q.evidence_required %}
+              <div class="info-item info-item-wide">
+                <dt class="info-label">证据要求</dt>
+                <dd class="info-value">
+                  <ul class="tag-list">
+                    {% for e in q.evidence_required %}<li class="tag tag-evidence">{{ e }}</li>{% endfor %}
+                  </ul>
+                </dd>
+              </div>
+              {% endif %}
+              {% if q.tags %}
+              <div class="info-item info-item-wide">
+                <dt class="info-label">标签</dt>
+                <dd class="info-value">
+                  <ul class="tag-list">
+                    {% for t in q.tags %}<li class="tag">{{ t }}</li>{% endfor %}
+                  </ul>
+                </dd>
+              </div>
+              {% endif %}
+            </dl>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <div class="empty-state">该条款下尚无题目，请先运行 distill 流水线。</div>
+      {% endif %}
+    </div>
+  </section>
+
+  {# 证据点 #}
+  <section class="panel panel-default" aria-label="证据点">
+    <header class="panel-header">
+      <h2 class="panel-title">证据点（{{ evidence_points | default([]) | length }}）</h2>
+      <span class="panel-meta">院内需自证的凭证</span>
+    </header>
+    <div class="panel-body panel-body-tight">
+      {% if evidence_points and evidence_points | length > 0 %}
+      <ul class="evidence-list">
+        {% for ev in evidence_points %}
+        <li class="evidence-item">
+          <div class="evidence-head">
+            <span class="evidence-name">{{ ev.name | default('—') }}</span>
+            <span class="evidence-type type-{{ ev.evidence_type | default('document') }}">{{ ev.evidence_type_label | default(ev.evidence_type | default('document')) }}</span>
+          </div>
+          {% if ev.description %}<p class="evidence-desc">{{ ev.description }}</p>{% endif %}
+          {% if ev.owner_role %}<div class="evidence-owner">责任角色 · {{ ev.owner_role }}</div>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty-state">尚无证据点。</div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+{# 关联通报 + 进度 #}
+<div class="grid-2col">
+  <section class="panel panel-default" aria-label="关联通报">
+    <header class="panel-header">
+      <h2 class="panel-title">关联通报（{{ notices | default([]) | length }}）</h2>
+      <span class="panel-meta">反蒸馏溯源</span>
+    </header>
+    <div class="panel-body panel-body-tight">
+      {% if notices and notices | length > 0 %}
+      <ul class="notice-list">
+        {% for n in notices %}
+        <li class="notice-item">
+          <a class="notice-title" href="{{ n.url | default('#') }}" target="_blank" rel="noopener">{{ n.title | default('—') }}</a>
+          <div class="notice-meta">
+            <span>{{ n.region | default('—') }}</span>
+            <span class="meta-dot">·</span>
+            <span>{{ n.publish_date | default('—') }}</span>
+            <span class="meta-dot">·</span>
+            <span>{{ n.source | default('—') }}</span>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty-state">尚无关联通报。</div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="panel panel-default" aria-label="本条款自查进度">
+    <header class="panel-header">
+      <h2 class="panel-title">本条款自查进度</h2>
+      <span class="panel-meta">按责任部门聚合</span>
+    </header>
+    <div class="panel-body panel-body-tight">
+      {% if clause_progress and clause_progress | length > 0 %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="col-name">部门</th>
+            <th class="col-num">总数</th>
+            <th class="col-num">已完成</th>
+            <th class="col-num">完成率</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in clause_progress %}
+          <tr>
+            <td class="col-name">{{ p.dept | default('—') }}</td>
+            <td class="col-num">{{ p.total | default(0) }}</td>
+            <td class="col-num">{{ p.completed | default(0) }}</td>
+            <td class="col-num">
+              <div class="progress-cell">
+                <div class="progress-track">
+                  <div class="progress-bar progress-bar-{{ p.completion_rate_class | default('medium') }}" style="width: {{ '%.1f' | format((p.completion_rate | default(0)) * 100) }}%"></div>
+                </div>
+                <span class="progress-label">{{ '%.1f' | format((p.completion_rate | default(0)) * 100) }}%</span>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">尚无自查条目，请先展开 checklist。</div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

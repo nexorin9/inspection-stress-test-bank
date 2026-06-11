@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "inspection-stress-test-bank"
+version = "0.1.0"
+description = "医保飞检院内压力测试题库 — 把公开医保飞检通报反向蒸馏成「被通报条款 TOP10 + 院内证据点 + 自查题库 + 进度看板」"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [
+    { name = "ChaosForge", email = "chaosforge@example.com" },
+]
+keywords = ["healthcare", "medical-insurance", "inspection", "DRG", "DIP", "compliance"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Healthcare Industry",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Healthcare",
+    "Topic :: Office/Business",
+]
+dependencies = [
+    "click>=8.0",
+    "rich>=13.0",
+    "requests>=2.28",
+    "beautifulsoup4>=4.11",
+    "lxml>=4.9",
+    "jinja2>=3.1",
+    "pyyaml>=6.0",
+    "python-dateutil>=2.8",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+]
+report = [
+    "reportlab>=4.0",
+    "openpyxl>=3.1",
+]
+
+[project.urls]
+"Homepage" = "https://github.com/chaosforge/inspection-stress-test-bank"
+"Bug Reports" = "https://github.com/chaosforge/inspection-stress-test-bank/issues"
+
+[project.scripts]
+inspection-bank = "inspection_bank.cli.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --tb=short"
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]

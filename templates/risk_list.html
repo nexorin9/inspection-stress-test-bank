@@ -1,0 +1,122 @@
+{# 高风险条目列表 — 支持按风险等级 / 部门筛选，按风险排序 #}
+{% extends "base.html" %}
+{% block title %}高风险条目 · {{ html_title | default('医保飞检院内压力测试') }}{% endblock %}
+{% block nav_risk %}is-active{% endblock %}
+{% block page_title %}高风险条目{% endblock %}
+{% block page_subtitle %}按风险等级排序，建议优先整改{% endblock %}
+
+{% block content %}
+{# 顶部筛选条（CSS-only form，提交到 URL query 由后端处理） #}
+<section class="filter-bar" aria-label="筛选">
+  <form class="filter-form" method="get" action="">
+    <label class="filter-label" for="filter-level">风险等级</label>
+    <select class="filter-select" id="filter-level" name="level">
+      <option value="">全部</option>
+      {% for opt in filter_options.level %}
+      <option value="{{ opt.value }}" {% if opt.value == current_filter.level %}selected{% endif %}>{{ opt.label }}</option>
+      {% endfor %}
+    </select>
+
+    <label class="filter-label" for="filter-dept">责任部门</label>
+    <select class="filter-select" id="filter-dept" name="dept">
+      <option value="">全部</option>
+      {% for opt in filter_options.dept %}
+      <option value="{{ opt.value }}" {% if opt.value == current_filter.dept %}selected{% endif %}>{{ opt.label }}</option>
+      {% endfor %}
+    </select>
+
+    <label class="filter-label" for="filter-status">条目状态</label>
+    <select class="filter-select" id="filter-status" name="status">
+      <option value="">全部</option>
+      {% for opt in filter_options.status %}
+      <option value="{{ opt.value }}" {% if opt.value == current_filter.status %}selected{% endif %}>{{ opt.label }}</option>
+      {% endfor %}
+    </select>
+
+    <label class="filter-label" for="filter-limit">展示条数</label>
+    <input class="filter-input" id="filter-limit" name="limit" type="number" min="1" max="500" value="{{ current_filter.limit | default(100) }}">
+
+    <button class="filter-submit" type="submit">应用筛选</button>
+    {% if has_active_filter %}
+    <a class="filter-clear" href="?">清除筛选</a>
+    {% endif %}
+  </form>
+</section>
+
+{# 顶部汇总 #}
+<section class="kpi-row kpi-row-compact" aria-label="当前筛选汇总">
+  <div class="kpi-card kpi-card-red">
+    <div class="kpi-label">高风险</div>
+    <div class="kpi-value">{{ summary.high | default(0) }}</div>
+  </div>
+  <div class="kpi-card kpi-card-orange">
+    <div class="kpi-label">中风险</div>
+    <div class="kpi-value">{{ summary.medium | default(0) }}</div>
+  </div>
+  <div class="kpi-card kpi-card-blue">
+    <div class="kpi-label">低风险</div>
+    <div class="kpi-value">{{ summary.low | default(0) }}</div>
+  </div>
+  <div class="kpi-card kpi-card-green">
+    <div class="kpi-label">当前筛选</div>
+    <div class="kpi-value">{{ items | default([]) | length }}</div>
+    <div class="kpi-hint">条</div>
+  </div>
+</section>
+
+{# 风险条目列表 #}
+<section class="panel panel-warning" aria-label="高风险条目">
+  <header class="panel-header">
+    <h2 class="panel-title">风险条目列表（{{ items | default([]) | length }}）</h2>
+    <span class="panel-meta">点击行可展开详情（JS 增强）</span>
+  </header>
+  <div class="panel-body panel-body-tight">
+    {% if items and items | length > 0 %}
+    <table class="data-table data-table-alert">
+      <thead>
+        <tr>
+          <th class="col-rank">风险</th>
+          <th class="col-num">条目</th>
+          <th class="col-name">部门</th>
+          <th class="col-name">责任人</th>
+          <th class="col-code">条款</th>
+          <th class="col-name">题干</th>
+          <th class="col-status">状态</th>
+          <th class="col-time">更新</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr class="risk-row risk-row-{{ item.risk_level | default('low') }}" data-collapsible>
+          <td class="col-rank">
+            <span class="risk-pill risk-pill-{{ item.risk_level | default('low') }}">{{ item.risk_label | default(item.risk_level | default('低')) }}</span>
+          </td>
+          <td class="col-num">{{ item.id | default('—') }}</td>
+          <td class="col-name">{{ item.dept | default('—') }}</td>
+          <td class="col-name">{{ item.owner | default('—') }}</td>
+          <td class="col-code"><code>{{ item.clause_code | default('—') }}</code></td>
+          <td class="col-name">
+            <div class="stem-cell">
+              <div class="stem-text">{{ item.stem_short | default(item.stem | default('—')) }}</div>
+              {% if item.note %}<div class="stem-note">{{ item.note }}</div>{% endif %}
+            </div>
+          </td>
+          <td class="col-status">
+            <span class="status-pill status-pill-{{ item.status_class | default('default') }}">{{ item.status_label | default('—') }}</span>
+          </td>
+          <td class="col-time">{{ item.last_updated_short | default(item.last_updated | default('—')) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if total > (items | length) %}
+    <div class="panel-footer-link">已展示 {{ items | length }} / {{ total }} 条，请调整筛选条件或 limit。</div>
+    {% endif %}
+    {% else %}
+    <div class="empty-state empty-state-good">
+      {% if has_active_filter %}当前筛选条件下无风险条目。{% else %}暂无风险条目，继续保持。{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

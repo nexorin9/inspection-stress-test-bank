@@ -1,0 +1,225 @@
+{# 总览看板 — TOP10 条款 + 全院进度 + 风险分布 + 风险预警 + 最近演练 #}
+{% extends "base.html" %}
+{% block title %}总览看板 · {{ html_title | default('医保飞检院内压力测试') }}{% endblock %}
+{% block nav_dashboard %}is-active{% endblock %}
+{% block page_title %}总览看板{% endblock %}
+{% block page_subtitle %}TOP 飞检条款 + 全院自查进度 + 风险分布（数据按院内最新同步刷新）{% endblock %}
+
+{% block content %}
+{# 顶部 4 个关键指标卡 #}
+<section class="kpi-row" aria-label="关键指标">
+  <div class="kpi-card kpi-card-blue">
+    <div class="kpi-label">已采集通报</div>
+    <div class="kpi-value">{{ kpi.notice_count | default(0) }}</div>
+    <div class="kpi-hint">条（覆盖 {{ kpi.region_count | default(0) }} 个地区）</div>
+  </div>
+  <div class="kpi-card kpi-card-orange">
+    <div class="kpi-label">TOP 条款</div>
+    <div class="kpi-value">{{ kpi.top_clause_count | default(0) }}</div>
+    <div class="kpi-hint">条（近 12 个月高频被通报）</div>
+  </div>
+  <div class="kpi-card kpi-card-green">
+    <div class="kpi-label">题库题目</div>
+    <div class="kpi-value">{{ kpi.question_count | default(0) }}</div>
+    <div class="kpi-hint">题（含证据点与判定标准）</div>
+  </div>
+  <div class="kpi-card kpi-card-red">
+    <div class="kpi-label">高风险条目</div>
+    <div class="kpi-value">{{ kpi.high_risk_count | default(0) }}</div>
+    <div class="kpi-hint">条（建议优先整改）</div>
+  </div>
+</section>
+
+<div class="grid-2col">
+  {# TOP 条款排行 #}
+  <section class="panel panel-default" aria-label="TOP 飞检条款">
+    <header class="panel-header">
+      <h2 class="panel-title">TOP 高频被通报条款</h2>
+      <span class="panel-meta">频次 / 占比 / 严重度</span>
+    </header>
+    <div class="panel-body panel-body-tight">
+      {% if top_clauses and top_clauses | length > 0 %}
+      <table class="data-table data-table-rank">
+        <thead>
+          <tr>
+            <th class="col-rank">排名</th>
+            <th class="col-code">条款编码</th>
+            <th class="col-name">条款名称</th>
+            <th class="col-num">频次</th>
+            <th class="col-num">占比</th>
+            <th class="col-num">严重度</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in top_clauses %}
+          <tr>
+            <td class="col-rank"><span class="rank-badge {% if loop.index == 1 %}rank-1{% elif loop.index == 2 %}rank-2{% elif loop.index == 3 %}rank-3{% else %}rank-other{% endif %}">{{ loop.index }}</span></td>
+            <td class="col-code"><code>{{ row.code }}</code></td>
+            <td class="col-name">{{ row.name }}</td>
+            <td class="col-num">{{ row.count }}</td>
+            <td class="col-num">{{ '%.1f' | format(row.ratio * 100) }}%</td>
+            <td class="col-num">
+              <span class="severity-badge severity-{{ row.severity | default('medium') }}">
+                {{ row.severity_label | default('中') }}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">尚无 TOP 条款数据，请先采集通报并运行蒸馏流水线。</div>
+      {% endif %}
+    </div>
+  </section>
+
+  {# 全院进度分布 #}
+  <section class="panel panel-default" aria-label="全院进度">
+    <header class="panel-header">
+      <h2 class="panel-title">全院自查进度</h2>
+      <span class="panel-meta">按条目状态分布</span>
+    </header>
+    <div class="panel-body panel-body-tight">
+      {% if dept_progresses and dept_progresses | length > 0 %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="col-name">责任部门</th>
+            <th class="col-num">总数</th>
+            <th class="col-num">完成率</th>
+            <th class="col-num">高风险</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in dept_progresses %}
+          <tr>
+            <td class="col-name">{{ d.dept }}</td>
+            <td class="col-num">{{ d.total }}</td>
+            <td class="col-num">
+              <div class="progress-cell">
+                <div class="progress-track">
+                  <div class="progress-bar progress-bar-{{ d.completion_rate_class | default('medium') }}" style="width: {{ '%.1f' | format(d.completion_rate * 100) }}%"></div>
+                </div>
+                <span class="progress-label">{{ '%.1f' | format(d.completion_rate * 100) }}%</span>
+              </div>
+            </td>
+            <td class="col-num">
+              {% if d.high_risk_count and d.high_risk_count > 0 %}
+                <span class="risk-pill risk-pill-high">{{ d.high_risk_count }}</span>
+              {% else %}
+                <span class="muted">0</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">尚无自查条目，请先运行 distill 与 checklist expand。</div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<div class="grid-2col">
+  {# 风险分布卡 #}
+  <section class="panel panel-default" aria-label="风险分布">
+    <header class="panel-header">
+      <h2 class="panel-title">风险等级分布</h2>
+      <span class="panel-meta">全院条目按风险等级聚合</span>
+    </header>
+    <div class="panel-body panel-body-tight">
+      {% if risk_summary %}
+      <div class="risk-summary-grid">
+        <div class="risk-summary-cell risk-summary-high">
+          <div class="risk-summary-num">{{ risk_summary.high | default(0) }}</div>
+          <div class="risk-summary-label">高风险</div>
+        </div>
+        <div class="risk-summary-cell risk-summary-medium">
+          <div class="risk-summary-num">{{ risk_summary.medium | default(0) }}</div>
+          <div class="risk-summary-label">中风险</div>
+        </div>
+        <div class="risk-summary-cell risk-summary-low">
+          <div class="risk-summary-num">{{ risk_summary.low | default(0) }}</div>
+          <div class="risk-summary-label">低风险</div>
+        </div>
+      </div>
+      <div class="risk-bar">
+        {% set total_risk = (risk_summary.high | default(0)) + (risk_summary.medium | default(0)) + (risk_summary.low | default(0)) %}
+        {% if total_risk > 0 %}
+          <div class="risk-bar-seg risk-bar-high" style="width: {{ '%.2f' | format((risk_summary.high | default(0)) * 100.0 / total_risk) }}%"></div>
+          <div class="risk-bar-seg risk-bar-medium" style="width: {{ '%.2f' | format((risk_summary.medium | default(0)) * 100.0 / total_risk) }}%"></div>
+          <div class="risk-bar-seg risk-bar-low" style="width: {{ '%.2f' | format((risk_summary.low | default(0)) * 100.0 / total_risk) }}%"></div>
+        {% else %}
+          <div class="risk-bar-empty">尚无风险条目</div>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="empty-state">尚无风险分布数据。</div>
+      {% endif %}
+    </div>
+  </section>
+
+  {# 风险预警 #}
+  <section class="panel panel-warning" aria-label="高风险预警">
+    <header class="panel-header">
+      <h2 class="panel-title">高风险条目预警</h2>
+      <span class="panel-meta">建议优先整改</span>
+    </header>
+    <div class="panel-body panel-body-tight">
+      {% if high_risk_items and high_risk_items | length > 0 %}
+      <ul class="alert-list">
+        {% for item in high_risk_items[:5] %}
+        <li class="alert-item">
+          <span class="alert-dept">{{ item.dept }}</span>
+          <span class="alert-name">{{ item.stem_short | default(item.stem) }}</span>
+          <span class="alert-owner">责任人 · {{ item.owner | default('—') }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if high_risk_items | length > 5 %}
+      <div class="panel-footer-link">还有 {{ high_risk_items | length - 5 }} 条，<a href="{{ nav_links.risk | default('risk_list.html') }}">查看全部 →</a></div>
+      {% endif %}
+      {% else %}
+      <div class="empty-state empty-state-good">暂无高风险条目，继续保持。</div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+{# 最近演练记录 #}
+{% if recent_drills and recent_drills | length > 0 %}
+<section class="panel panel-default" aria-label="最近演练">
+  <header class="panel-header">
+    <h2 class="panel-title">最近演练记录</h2>
+    <span class="panel-meta">按时间倒序，最多展示 {{ recent_drills | length }} 条</span>
+  </header>
+  <div class="panel-body panel-body-tight">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th class="col-time">演练时间</th>
+          <th class="col-name">题目</th>
+          <th class="col-name">部门</th>
+          <th class="col-status">结果</th>
+          <th class="col-name">备注</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for drill in recent_drills %}
+        <tr>
+          <td class="col-time">{{ drill.drill_date | default('—') }}</td>
+          <td class="col-name">{{ drill.stem_short | default('—') }}</td>
+          <td class="col-name">{{ drill.dept | default('—') }}</td>
+          <td class="col-status">
+            <span class="status-pill status-pill-{{ drill.status_class | default('default') }}">{{ drill.status_label | default('—') }}</span>
+          </td>
+          <td class="col-name">{{ drill.note | default('—') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

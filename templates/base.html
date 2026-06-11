@@ -1,0 +1,76 @@
+{# 看板基础骨架 — 中式 B 端风格 — 所有页面继承此模板 #}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ html_title | default('医保飞检院内压力测试看板') }}{% endblock %}</title>
+  <meta name="description" content="医保飞检院内压力测试题库与自查进度看板 — 供医保办、医务科、信息科日常备检使用">
+  <link rel="stylesheet" href="{{ static_prefix | default('static') }}/style.css">
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  {# 顶部导航 #}
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">飞检</span>
+        <span class="brand-name">院内压力测试看板</span>
+      </div>
+      <nav class="topnav" aria-label="主导航">
+        <a href="{{ nav_links.dashboard | default('dashboard.html') }}" class="topnav-link {% block nav_dashboard %}{% endblock %}">总览看板</a>
+        <a href="{{ nav_links.progress | default('progress.html') }}" class="topnav-link {% block nav_progress %}{% endblock %}">自查进度</a>
+        <a href="{{ nav_links.risk | default('risk_list.html') }}" class="topnav-link {% block nav_risk %}{% endblock %}">风险条目</a>
+        <a href="{{ nav_links.clauses | default('clause_detail.html') }}" class="topnav-link {% block nav_clauses %}{% endblock %}">条款详情</a>
+      </nav>
+      <div class="topbar-meta">
+        <span class="meta-label">生成时间</span>
+        <span class="meta-value">{{ generated_at | default('—') }}</span>
+      </div>
+    </div>
+  </header>
+
+  {# 面包屑（可选） #}
+  {% block breadcrumb %}
+  {% if breadcrumb is defined and breadcrumb %}
+  <nav class="breadcrumb" aria-label="面包屑">
+    <ol class="breadcrumb-list">
+      {% for item in breadcrumb %}
+      <li class="breadcrumb-item">
+        {% if not loop.last and item.href is defined and item.href %}
+          <a href="{{ item.href }}">{{ item.label }}</a>
+          <span class="breadcrumb-sep">/</span>
+        {% else %}
+          <span class="breadcrumb-current">{{ item.label }}</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </nav>
+  {% endif %}
+  {% endblock %}
+
+  {# 主体内容 #}
+  <main class="main" role="main">
+    {% block header %}
+    <section class="page-header">
+      <h1 class="page-title">{% block page_title %}看板总览{% endblock %}</h1>
+      <p class="page-subtitle">{% block page_subtitle %}基于公开飞检通报反蒸馏的院内自查题库与备检进度{% endblock %}</p>
+    </section>
+    {% endblock %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  {# 底部 #}
+  <footer class="footer">
+    <div class="footer-inner">
+      <span class="footer-text">医保飞检院内压力测试题库 · 中式实务优先</span>
+      <span class="footer-meta">仅供院内备检参考 · 不构成合规判定</span>
+    </div>
+  </footer>
+
+  <script src="{{ static_prefix | default('static') }}/main.js" defer></script>
+  {% block body_extra %}{% endblock %}
+</body>
+</html>
